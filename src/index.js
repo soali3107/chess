@@ -212,7 +212,53 @@ function setupReset() {
     });
 }
 
+function setupThemeToggle() {
+    const STORAGE_KEY = 'chess-theme';
+    const toggleBtn = document.querySelector('.theme-toggle');
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+    const getSavedTheme = () => {
+        try {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            return saved === 'light' || saved === 'dark' ? saved : null;
+        } catch {
+            return null;
+        }
+    };
+
+    const applyTheme = (theme) => {
+        document.documentElement.dataset.theme = theme;
+        if (toggleBtn) {
+            const nextLabel = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+            toggleBtn.setAttribute('aria-label', nextLabel);
+            toggleBtn.setAttribute('title', nextLabel);
+        }
+    };
+
+    applyTheme(getSavedTheme() ?? (mediaQuery.matches ? 'dark' : 'light'));
+
+    if (toggleBtn) {
+        toggleBtn.addEventListener('click', () => {
+            const current = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+            const next = current === 'dark' ? 'light' : 'dark';
+            try {
+                localStorage.setItem(STORAGE_KEY, next);
+            } catch {
+                // Ignore storage errors in restricted contexts
+            }
+            applyTheme(next);
+        });
+    }
+
+    mediaQuery.addEventListener('change', (event) => {
+        if (!getSavedTheme()) {
+            applyTheme(event.matches ? 'dark' : 'light');
+        }
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+    setupThemeToggle();
     render();
     setupReset();
 });
