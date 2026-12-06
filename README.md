@@ -1,37 +1,44 @@
 # Chess
 
-https://soali3107.github.io/chess/
+A two-player browser Chess game built with vanilla JavaScript, Vite, and Vitest.
 
-## Background and Overview
-Chess is an 8 x 8 board game that consists of 16 pieces on both sides. It's a fun game since there are 6 unique pieces each player has with unique rules for each piece. Thus, the likelihood of two games being alike is nil.
+**Live Demo:** https://soali3107.github.io/chess/
 
-##  Functionality and MVP Features
-* Users can click on a piece and a highlight of all the  possible positions that pieces can go will be highlighted.
-* Game ends when a King is in a checkmate  or there is a stalemate.
-* If a piece moves to a spot another piece (of opposite color) is on, that piece will be removed from the game.
+## Features
 
-## Architecture and Technologies
+- **Legal-move highlighting**: Selecting a piece highlights open legal squares with dots and capturable enemy pieces with rings, automatically filtering out moves that would expose your king to check.
+- **Full turn & game-state tracking**: Highlights the last move, displays a red glow when a king is in check, detects **checkmate** and **stalemate**, tracks **captured pieces**, and locks the board when the game ends.
+- **Pawn promotion**: Pawns reaching the opposite back rank automatically promote to a Queen.
+- **Light & Dark mode**: Automatically follows your browser/OS theme (`prefers-color-scheme`) with a manual toggle persisted in `localStorage`.
+- **Responsive layout**: Works cleanly on desktop and mobile viewports with rank (`1–8`) and file (`a–h`) board coordinates.
 
-* Javascript
+> **Note:** Castling and *en passant* are not currently enabled.
 
-## Implementation Timeline
+## Tech Stack
 
-### Day 1
-* Draw the board.
-* Populate the board with sprites.
+- Vanilla JavaScript (ES Modules)
+- Modern CSS (CSS Custom Properties & Grid)
+- [Vite](https://vite.dev/) for development and production builds
+- [Vitest](https://vitest.dev/) for unit testing
 
-### Day 2 + 3
-* Write the  logic for how the pieces move.
-* Allow the pieces to move.
+## Getting Started
 
-### Day 4
-* Write logic for losing the game.
-* Write  logic for resetting the game.
+```bash
+# Install dependencies
+npm install
 
-### Day 5
+# Start local dev server
+npm run dev
 
-* Allow player to choose the color.
+# Run unit tests
+npm test
 
+# Build production bundle to dist/
+npm run build
+```
 
+## Deployment
 
-https://wireframe.cc/vQWMUQ
+This repository includes a GitHub Actions workflow (`.github/workflows/deploy.yml`) that runs the test suite, builds the production bundle with Vite, and deploys `dist/` to GitHub Pages on every push to `master`.
+
+In the repository's **Settings → Pages → Build and deployment**, set **Source** to **GitHub Actions**.

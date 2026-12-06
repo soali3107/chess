@@ -10,7 +10,7 @@ class NullPiece extends Piece  {
         this.moves  = [];
     }
     symbol() {
-        return `./assets/empty.png`;
+        return '';
     }
     moveDirections(){
         return []
