@@ -1,13 +1,13 @@
-import Board from "../board";
-
-export function allMoves(moves, position, board){
+export function allMoves(moves, position, board) {
     const possibleMoves = [];
-    for(let i = 0; i < moves.length; i++){
-        let potentialMoves = moves[i];
-        let newPosition = [position[0] + potentialMoves[0], position[1] + potentialMoves[1] ]
-        if (board.isValidPosition(newPosition, board.rows[position[0]][position[1]].color)){
-            possibleMoves.push(newPosition)
+    const pieceColor = board.rows[position[0]][position[1]].color;
+
+    for (let i = 0; i < moves.length; i++) {
+        const [dx, dy] = moves[i];
+        const newPosition = [position[0] + dx, position[1] + dy];
+        if (board.isValidPosition(newPosition, pieceColor)) {
+            possibleMoves.push(newPosition);
         }
     }
-    return possibleMoves
+    return possibleMoves;
 }

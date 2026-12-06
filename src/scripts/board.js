@@ -1,242 +1,228 @@
-// import Piece from './piece/piece';
-
 import King from './piece/king';
 import Knight from './piece/knight';
-
-import Queen from './piece/Queen';
+import Queen from './piece/queen';
 import Rook from './piece/rook';
 import Bishop from './piece/bishop';
-
 import NullPiece from './piece/nullpiece';
 import Pawn from './piece/pawn';
-import Piece from './piece/piece';
-
-import Display from './display';
 
 class Board {
-    constructor(){
+    constructor() {
         this.rows = [];
-        this.currentPlayer = "white";
-        // this.noPiece = new NullPiece("null", this); 
-        for (let i = 0; i < 8; i++){
+        this.currentPlayer = 'white';
+        this.lastMove = null;
+        this.captured = { white: [], black: [] };
+        this.gameOver = false;
+        this.status = 'playing';
+
+        for (let i = 0; i < 8; i++) {
             this.rows[i] = [];
-            for (let j = 0;  j  < 8; j++){
-                this.rows[i][j] = new NullPiece("null", this, [i, j]); 
+            for (let j = 0; j < 8; j++) {
+                this.rows[i][j] = new NullPiece('null', this, [i, j]);
             }
         }
-        // Might need to bind "this"
 
         this.populateBoard = this.populateBoard.bind(this);
         this.isEmpty = this.isEmpty.bind(this);
-        this.movePiece  = this.movePiece.bind(this);
+        this.movePiece = this.movePiece.bind(this);
         this.findKing = this.findKing.bind(this);
         this.check = this.check.bind(this);
         this.checkmate = this.checkmate.bind(this);
-        this.isValidPosition =this.isValidPosition.bind(this);
-        this.position = this.position.bind(this);
+        this.stalemate = this.stalemate.bind(this);
+        this.legalMoves = this.legalMoves.bind(this);
+        this.isValidPosition = this.isValidPosition.bind(this);
         this.includesPosition = this.includesPosition.bind(this);
         this.changeCurrentPlayer = this.changeCurrentPlayer.bind(this);
         this.promotion = this.promotion.bind(this);
-        // this.invalidFirstPiece = this.invalidFirstPiece.bind(this);
+
         this.populateBoard();
     }
 
-    populateBoard(){
-        const color =  ["black", "white"];
-        for(let  i  = 0; i < this.rows.length; i++){
-            for(let j = 0; j < this.rows[i].length; j++){
-                let position  = [i, j];
-                if (i  === 0 || i === 7){
-                    // this.rows [position[0]][position[1]] = new (this.backRow(j))(color[i % 2], this, position);
-                    const chessPiece = this.backRow(j);
-                    this.rows[position[0]][position[1]] = new chessPiece(color[i % 2], this, position);
-
-                }
-                else if (i === 1 || i === 6){
-                    this.rows[position[0]][position[1]] = new Pawn(color[(i + 1) % 2], this, position);
+    populateBoard() {
+        const colors = ['black', 'white'];
+        for (let i = 0; i < this.rows.length; i++) {
+            for (let j = 0; j < this.rows[i].length; j++) {
+                const position = [i, j];
+                if (i === 0 || i === 7) {
+                    const PieceClass = this.backRow(j);
+                    this.rows[i][j] = new PieceClass(colors[i % 2], this, position);
+                } else if (i === 1 || i === 6) {
+                    this.rows[i][j] = new Pawn(colors[(i + 1) % 2], this, position);
                 }
             }
         }
     }
 
-    backRow(index){
-        const backPieces= [Rook, Knight, Bishop, Queen, King, Bishop, Knight, Rook];
-        return backPieces[index]
+    backRow(index) {
+        const backPieces = [Rook, Knight, Bishop, Queen, King, Bishop, Knight, Rook];
+        return backPieces[index];
     }
 
     isEmpty(pos) {
-        // old isValidPosition
-        return this.isOnBoard() && this.rows[pos[0]][pos[1]].color ===  'null'
+        return this.isOnBoard(pos) && this.rows[pos[0]][pos[1]].color === 'null';
     }
 
-    movePiece(startPos, endPos = []){
-        // console.log("movePiece");
-        // console.log(turnColor);
-        // console.log(startPos);
-        // console.log(endPos);
-        let piece = this.rows[startPos[0]][startPos[1]];
-        // let finalPiece = this.rows[endPos];
-        // console.log(this);
-        // console.log(this.rows[startPos[0]][s tartPos[1]]);
-        // console.log(this.rows[endPos[0]][endPos[1]]);
-        // console.log(piece);
-        // console.log(piece.color);
-        // console.log(this.currentPlayer);
-        // console.log(piece.moveDirections());
-        // console.log(endPos);
-        // console.log(this.includesPosition(piece.moveDirections, endPos));
-        // console.log(piece instanceof King);
-        let oppColor = (this.currentPlayer == "white" ? "black" : "white")
-        if (piece.color === this.currentPlayer && (this.includesPosition(piece.moveDirections(), endPos))){
-            // console.log("HELOOOOOO");
-            let temp = this.rows[endPos[0]][endPos[1]]
-            this.rows[endPos[0]][endPos[1]] = piece;
-            this.rows[startPos[0]][startPos[1]] = new NullPiece("null", this, startPos); 
-            // this.piece.movePosition(endPos);
-            this.rows[endPos[0]][endPos[1]].movePosition(endPos);
-            // if (piece instanceof King){debugger;}
-            // debugger
-            // console.log('startPos', this.rows[startPos[0]][startPos[1]].position);
-            // console.log('endPos', this.rows[endPos[0]][endPos[1]].position);
-            if (this.check(this.currentPlayer)){
-                debugger
-                this.rows[startPos[0]][startPos[1]] =  piece
-                this.rows[startPos[0]][startPos[1]].movePosition(startPos);
-                this.rows[endPos[0]][endPos[1]] = temp
-                this.changeCurrentPlayer();
+    legalMoves(pos) {
+        if (!this.isOnBoard(pos)) return [];
+        const [startRow, startCol] = pos;
+        const piece = this.rows[startRow][startCol];
+        if (piece.color === 'null') return [];
+
+        const candidates = piece.moveDirections();
+        const legal = [];
+
+        for (const [endRow, endCol] of candidates) {
+            const captured = this.rows[endRow][endCol];
+            this.rows[endRow][endCol] = piece;
+            this.rows[startRow][startCol] = new NullPiece('null', this, [startRow, startCol]);
+            piece.movePosition([endRow, endCol]);
+
+            const leavesKingInCheck = this.check(piece.color);
+
+            this.rows[startRow][startCol] = piece;
+            piece.movePosition([startRow, startCol]);
+            this.rows[endRow][endCol] = captured;
+
+            if (!leavesKingInCheck) {
+                legal.push([endRow, endCol]);
             }
-            // debugger
-            if (this.checkmate(oppColor)){
-                // console.log(oppColor + " is in  checkmate.")
-            }
-            else if (this.check(oppColor)){
-                // console.log(oppColor, "is in check")
-            }
-            this.changeCurrentPlayer();
         }
-        // debugger
+
+        return legal;
     }
 
-    findKing(inputColor){
-        const king = (inputColor === 'white' ? `./assets/kw.svg` : `./assets/kb.svg`)
-        for(let i = 0; i < 8; i++){
-            for(let j = 0; j < 8; j++){
-                if (this.rows[i][j].symbol() == king && this.rows[i][j].color == inputColor ){
-                    return [i, j]
+    movePiece(startPos, endPos = []) {
+        if (this.gameOver) return false;
+        if (!this.isOnBoard(startPos) || !this.isOnBoard(endPos)) return false;
+
+        const piece = this.rows[startPos[0]][startPos[1]];
+        if (piece.color !== this.currentPlayer) return false;
+
+        const legal = this.legalMoves(startPos);
+        if (!this.includesPosition(legal, endPos)) return false;
+
+        const target = this.rows[endPos[0]][endPos[1]];
+        if (target.color !== 'null') {
+            this.captured[target.color].push(target.symbol());
+        }
+
+        this.rows[endPos[0]][endPos[1]] = piece;
+        this.rows[startPos[0]][startPos[1]] = new NullPiece('null', this, startPos);
+        piece.movePosition(endPos);
+
+        if (piece instanceof Pawn && (endPos[0] === 0 || endPos[0] === 7)) {
+            this.promotion(endPos, Queen);
+        }
+
+        this.lastMove = { from: [...startPos], to: [...endPos] };
+        this.changeCurrentPlayer();
+        this.updateGameStatus();
+        return true;
+    }
+
+    updateGameStatus() {
+        if (this.checkmate(this.currentPlayer)) {
+            this.gameOver = true;
+            this.status = 'checkmate';
+        } else if (this.stalemate(this.currentPlayer)) {
+            this.gameOver = true;
+            this.status = 'stalemate';
+        } else if (this.check(this.currentPlayer)) {
+            this.status = 'check';
+        } else {
+            this.status = 'playing';
+        }
+    }
+
+    findKing(inputColor) {
+        for (let i = 0; i < 8; i++) {
+            for (let j = 0; j < 8; j++) {
+                const piece = this.rows[i][j];
+                if (piece instanceof King && piece.color === inputColor) {
+                    return [i, j];
                 }
             }
         }
+        return null;
     }
-    // Returns true if inputColor is in check.
-    check(inputColor){
+
+    check(inputColor) {
         const kingPosition = this.findKing(inputColor);
-        const oppColor = (inputColor == 'white' ? 'black' : 'white');
-        for(let i = 0; i  < 8; i++){
-            for(let j = 0; j  < 8; j++){
-                if(this.rows[i][j].color == oppColor && this.includesPosition(this.rows[i][j].moveDirections(), kingPosition )){
-                    return true
+        if (!kingPosition) return false;
+        const oppColor = inputColor === 'white' ? 'black' : 'white';
+
+        for (let i = 0; i < 8; i++) {
+            for (let j = 0; j < 8; j++) {
+                const piece = this.rows[i][j];
+                if (
+                    piece.color === oppColor &&
+                    this.includesPosition(piece.moveDirections(), kingPosition)
+                ) {
+                    return true;
                 }
-            }
-        }
-        return false
-    }
-    // Returns true if input color is in checkmate.
-    checkmate(inputColor){
-        const kingPosition = this.findKing(inputColor)
-        const oppColor = (inputColor == 'white' ? 'black' : 'white')
-        let bool = false
-        if (this.check(inputColor)){
-            for (let i = 0; i < 8; i++) {
-                for (let j = 0; j < 8; j++) {
-                    if (this.rows[i][j].color == inputColor){
-                        // if (i === kingPosition[0] && j === kingPosition[1]){
-                        //     continue;
-                        // }
-                        let piece = this.rows[i][j];
-                        let moves = piece.moveDirections();
-                        let k = 0;
-                        while (k < moves.length){
-                            let x = moves[k][0];
-                            let y = moves[k][1];
-                            let temp = this.rows[x][y];
-                            // console.log(temp.constructor )
-                            this.rows[x][y] = piece;
-                            // continue if new position is king maybe error
-                            this.rows[i][j] = new NullPiece("null", this, [i, j]);
-                            // debugger;
-                            if(!this.check(inputColor)){
-                                this.rows[i][j] = piece
-                                this.rows[x][y] = temp
-                                return false    
-                            }
-                            this.rows[i][j] = piece
-                            this.rows[x][y] = temp
-                            k +=  1
-                        }
-                    }
-                }
-            } 
-        }
-        else{
-            return false
-        }
-        return true
-    }
-
-    isOnBoard(pos) {
-        if (pos[0] < 8 && pos[0] >= 0 && pos[1] < 8 && pos[1] >= 0) {
-            return true
-        }
-        return false
-    }
-
-    isValidPosition(pos, color){
-        let bool = true
-        return this.isOnBoard(pos) && this.rows[pos[0]][pos[1]].color !== color
-    }
-
-    promotion(pos, newPiece){
-        let oldPiece = this.rows[pos[0]][pos[1]];
-        // debugger;
-        this.rows[pos[0]][pos[1]] = new newPiece (oldPiece.color, this, oldPiece.position);
-    }
-    //Newmethod
-    position(pos){
-        this.rows[pos]
-    }
-
-    includesPosition(arr1, arr2) {
-        // console.log("includesPosition");
-        // console.log(arr1);
-        // console.log(arr2);
-        for (let i = 0; i < arr1.length; i++) {
-            // console.log(arr1[i]);
-            if (this.areEqualArrays(arr1[i], arr2)) {
-                return true
             }
         }
         return false;
     }
 
-    areEqualArrays(arr1, arr2) {
-        let  count = arr2.length;
-        for (let i = 0; i < arr1.length; i++) {
-            if (arr1[i] == arr2[i]) {
-                count -= 1;
+    hasAnyLegalMoves(inputColor) {
+        for (let i = 0; i < 8; i++) {
+            for (let j = 0; j < 8; j++) {
+                if (
+                    this.rows[i][j].color === inputColor &&
+                    this.legalMoves([i, j]).length > 0
+                ) {
+                    return true;
+                }
             }
         }
-        if (count === 0) {
-            return true
-        }
-        else {
-            return false
-        }
+        return false;
     }
 
-    changeCurrentPlayer(){
-        this.currentPlayer = (this.currentPlayer === "white" ? "black" : "white")
+    checkmate(inputColor) {
+        return this.check(inputColor) && !this.hasAnyLegalMoves(inputColor);
     }
 
+    stalemate(inputColor) {
+        return !this.check(inputColor) && !this.hasAnyLegalMoves(inputColor);
+    }
+
+    isOnBoard(pos) {
+        return (
+            Array.isArray(pos) &&
+            pos.length === 2 &&
+            pos[0] >= 0 &&
+            pos[0] < 8 &&
+            pos[1] >= 0 &&
+            pos[1] < 8
+        );
+    }
+
+    isValidPosition(pos, color) {
+        return this.isOnBoard(pos) && this.rows[pos[0]][pos[1]].color !== color;
+    }
+
+    promotion(pos, NewPiece) {
+        const oldPiece = this.rows[pos[0]][pos[1]];
+        this.rows[pos[0]][pos[1]] = new NewPiece(oldPiece.color, this, [...pos]);
+    }
+
+    includesPosition(positions, target) {
+        return positions.some((pos) => this.areEqualArrays(pos, target));
+    }
+
+    areEqualArrays(arr1, arr2) {
+        return (
+            Array.isArray(arr1) &&
+            Array.isArray(arr2) &&
+            arr1.length === arr2.length &&
+            arr1.every((val, idx) => val === arr2[idx])
+        );
+    }
+
+    changeCurrentPlayer() {
+        this.currentPlayer = this.currentPlayer === 'white' ? 'black' : 'white';
+    }
 }
 
 export default Board;
